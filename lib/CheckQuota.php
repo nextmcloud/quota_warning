@@ -150,6 +150,8 @@ class CheckQuota {
 		$lang = $this->config->getUserValue($userId, 'core', 'lang');
 		$l = $this->l10nFactory->get('quota_warning', $lang);
 	
+		$storageInfo = $this->getStorageInfo($userId);
+
 		$roundedPercentage = min(100, (int)round($percentage));
 		$isFull = $roundedPercentage >= 100;
 	
@@ -165,6 +167,7 @@ class CheckQuota {
 			'quotaBytes' => (int)$storageInfo['quota'],
 		]);
 	
+		$emailTemplate->setSubject($subject);
 		$emailTemplate->addHeader();
 		$emailTemplate->addHeading($subject, false);
 	
@@ -194,9 +197,7 @@ class CheckQuota {
 		try {
 			$message = $this->mailer->createMessage();
 			$message->setTo([$email => $user->getUID()]);
-			$message->setSubject($subject);
-			$message->setPlainBody($emailTemplate->renderText());
-			$message->setHtmlBody($emailTemplate->renderHtml());
+			$message->useTemplate($emailTemplate);
 			$this->mailer->send($message);
 		} catch (\Exception $e) {
 			$this->logger->critical($e->getMessage(), ['app' => Application::APP_ID, 'exception' => $e]);
